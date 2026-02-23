@@ -6,7 +6,7 @@ load_dotenv()
 
 # API Keys
 # SECURITY WARNING: For production, set these as environment variables
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AIzaSyDz4N6-rFCNUjObEfL1aIAa7YabrcOoW3c")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AIzaSyC9pPobPkrIkRzFt1ziY-NI75cl8clgotg")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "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")
 
 # Configuration
