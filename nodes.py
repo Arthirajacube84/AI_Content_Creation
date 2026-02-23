@@ -55,7 +55,10 @@ def check_content_request(state: ChatState):
        - "create content for project manager" -> "ASK_TYPE: project manager"
     3. If user says a greeting (hi, hello, hey, etc.): "GREETING: Hello! I can help you create blogs, emails, and video scripts. What would you like to create today?"
     4. If user asks to PICK or SELECT from previous results (e.g. "get the best blog", "which is best", "choose one"): "SELECT_BEST: [user_input]"
-    5. If not about content creation: "OFF_TOPIC: I apologize, but I can only assist with content creation. How can I help you create content today?"
+    5. If user asks to EDIT, ADJUST, REVISE, or MODIFY the previously generated content: "EDIT_CONTENT: [user_input]"
+    6. If user asks for RESEARCH REFERENCES, SOURCES, or LINKS from the previous topic: "PROVIDE_REFERENCES: [user_input]"
+    7. If user says thanks, thank you, or acknowledges the content: "GREETING: I am glad I could help! Is there anything else I can assist you with regarding content creation?"
+    8. If not about content creation: "I apologize, but I can only assist with content creation. How can I help you create content today?"
     
     Respond with EXACTLY one of the formats above.
     """
@@ -68,10 +71,13 @@ def check_content_request(state: ChatState):
         return {**state, "ai_response": ai_response}
         
     if ai_response.startswith("SELECT_BEST: "):
-        # Logic to handle selection without hitting external APIs if possible, 
-        # or at least treating it differently than a full new research request.
-        # For now, we'll just treat it as a direct question to the LLM using history.
         return {**state, "ai_response": "SELECT_BEST"} # Marker for next step
+        
+    if ai_response.startswith("EDIT_CONTENT: "):
+        return {**state, "ai_response": "EDIT_CONTENT"}
+        
+    if ai_response.startswith("PROVIDE_REFERENCES: "):
+        return {**state, "ai_response": "PROVIDE_REFERENCES"}
     
     print(f"[DEBUG] LLM Response: {ai_response}")
     
@@ -129,7 +135,7 @@ def research_topic(state: ChatState):
             data = response.json()
             research_data = data.get('answer', '') + "\n\n"
             for result in data.get('results', [])[:3]:
-                research_data += f"- {result.get('title', '')}: {result.get('content', '')}\n"
+                research_data += f"- {result.get('title', '')} (URL: {result.get('url', 'N/A')}): {result.get('content', '')}\n"
             print(f"[DEBUG] Tavily research completed successfully")
         else:
             research_data = "Research data unavailable"
@@ -153,7 +159,31 @@ def create_content(state: ChatState):
         Analyze the previous options discussed and recommend the best one with a clear justification.
         """
         response = llm.invoke(prompt)
-        return {**state, "ai_response": response.content, "topic": None, "content_type": None, "research_data": None}
+        return {**state, "ai_response": response.content, "topic": None, "content_type": None}
+        
+    if state["ai_response"] == "EDIT_CONTENT":
+        prompt = f"""Review the user's request to edit or adjust the content: "{state['user_input']}"
+        
+        Previous conversation context:
+        {state.get('messages', [])[-4:]}  
+        
+        Please provide the edited or adjusted content based on the user's instructions. Keep the same format as the original content unless requested otherwise.
+        """
+        response = llm.invoke(prompt)
+        return {**state, "ai_response": response.content, "topic": None, "content_type": None}
+        
+    if state["ai_response"] == "PROVIDE_REFERENCES":
+        research_context = state.get("research_data", "No recent research data available.")
+        prompt = f"""The user is asking for research references, sources, or links for the previous topic.
+        User request: "{state['user_input']}"
+        
+        Here is the most recent research data containing sources and URLs:
+        {research_context}
+        
+        Please provide a polite response sharing the reference URLs and sources from the research data above. Do not hallucinate links not present in the research data.
+        """
+        response = llm.invoke(prompt)
+        return {**state, "ai_response": response.content, "topic": None, "content_type": None}
 
     if "CONTENT_REQUEST:" not in state["ai_response"]:
         return state
@@ -216,7 +246,7 @@ def create_content(state: ChatState):
     response = llm.invoke(prompt)
     
     # [FIX] Reset state so the next unrelated query doesn't inherit old topic
-    return {**state, "ai_response": response.content, "topic": None, "content_type": None, "research_data": None}
+    return {**state, "ai_response": response.content, "topic": None, "content_type": None}
 
 def display_response(state: ChatState):
     """Display AI response and update conversation history"""

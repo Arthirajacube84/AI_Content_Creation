@@ -35,6 +35,8 @@ workflow.add_conditional_edges(
     {
         "research": "research",
         "select_best": "create_content",
+        "edit_content": "create_content",
+        "provide_references": "create_content",
         "ask_type": "ask_type",
         "display": "display"
     }

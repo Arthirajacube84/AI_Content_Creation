@@ -12,8 +12,8 @@ def route_response(state: ChatState):
     val = state["ai_response"]
     if "CONTENT_REQUEST:" in val:
         return "research"
-    elif val == "SELECT_BEST":
-        return "select_best"
+    elif val in ["SELECT_BEST", "EDIT_CONTENT", "PROVIDE_REFERENCES"]:
+        return val.lower()
     elif "ASK_TYPE:" in val:
         return "ask_type"
     else:
