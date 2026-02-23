@@ -1,4 +1,4 @@
-from content_creation.workflow import app
+from workflow import app
 
 def main():
     print("=== Content Creation Assistant ===")
